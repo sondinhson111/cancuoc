@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đọc Căn Cước Công Dân - AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --xanh: #0050c8;
+            --xanh-nhat: #e8f0fe;
+            --xanh-dam: #003a99;
+            --do: #c0392b;
+            --xanh-la: #1a7a4a;
+            --vang: #f39c12;
+            --xam: #6c757d;
+            --nen: #f0f4ff;
+            --trang: #ffffff;
+            --vien: #c5d5f0;
+            --bong: 0 4px 20px rgba(0,80,200,0.13);
+        }
+
+        body {
+            font-family: 'Be Vietnam Pro', Arial, sans-serif;
+            background: var(--nen);
+            min-height: 100vh;
+            padding: 18px 8px 40px;
+        }
+
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+            background: var(--trang);
+            border-radius: 18px;
+            box-shadow: var(--bong);
+            overflow: hidden;
+        }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(135deg, var(--xanh-dam) 0%, var(--xanh) 60%, #2575e8 100%);
+            padding: 22px 28px 18px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header-icon { font-size: 44px; flex-shrink: 0; }
+        .header-text h1 {
+            color: #fff;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+        }
+        .header-text p {
+            color: rgba(255,255,255,0.82);
+            font-size: 13.5px;
+            margin-top: 3px;
+        }
+        .badge {
+            margin-left: auto;
+            background: rgba(255,255,255,0.18);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.35);
+            border-radius: 20px;
+            padding: 4px 13px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        /* BODY */
+        .body { padding: 24px 22px 28px; }
+
+        /* UPLOAD ZONE */
+        .upload-zone {
+            border: 2.5px dashed var(--vien);
+            border-radius: 14px;
+            background: var(--xanh-nhat);
+            padding: 30px 18px 26px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            position: relative;
+        }
+        .upload-zone:hover, .upload-zone.drag-over {
+            border-color: var(--xanh);
+            background: #dce8ff;
+        }
+        .upload-zone input[type=file] {
+            position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+        }
+        .upload-zone .up-icon { font-size: 48px; display: block; margin-bottom: 10px; }
+        .upload-zone .up-text { font-size: 18px; font-weight: 700; color: var(--xanh); }
+        .upload-zone .up-sub { font-size: 13px; color: var(--xam); margin-top: 5px; }
+
+        /* PREVIEW GRID */
+        #preview-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .preview-item {
+            position: relative;
+            width: 90px; height: 60px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid var(--vien);
+        }
+        .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+        .preview-item .del-btn {
+            position: absolute; top: 2px; right: 2px;
+            background: rgba(192,57,43,0.85); color: #fff;
+            border: none; border-radius: 50%; width: 20px; height: 20px;
+            cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center;
+        }
+
+        /* NÚT XỬ LÝ */
+        .btn-xu-ly {
+            display: block; width: 100%; margin-top: 16px;
+            padding: 16px;
+            background: linear-gradient(90deg, var(--xanh-dam), var(--xanh));
+            color: #fff; font-size: 19px; font-weight: 800;
+            border: none; border-radius: 12px; cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            letter-spacing: 0.2px;
+        }
+        .btn-xu-ly:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-xu-ly:not(:disabled):hover { opacity: 0.92; transform: translateY(-1px); }
+
+        /* LOADING */
+        #loading {
+            display: none;
+            text-align: center;
+            padding: 18px 0 8px;
+        }
+        .spinner {
+            width: 38px; height: 38px;
+            border: 4px solid var(--xanh-nhat);
+            border-top-color: var(--xanh);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #loading p { color: var(--xanh); font-weight: 700; font-size: 16px; }
+
+        /* THÔNG BÁO LỖI */
+        .thong-bao-loi {
+            background: #fdecea; border: 1.5px solid #f5c6cb;
+            color: var(--do); border-radius: 10px;
+            padding: 12px 16px; margin-top: 12px;
+            font-size: 14px; display: none;
+        }
+
+        /* BẢNG KẾT QUẢ */
+        .ket-qua-wrap { margin-top: 22px; overflow-x: auto; }
+        .tieu-de-bang {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .tieu-de-bang h2 { font-size: 17px; font-weight: 800; color: var(--xanh-dam); }
+        .so-luong-badge {
+            background: var(--xanh); color: #fff;
+            border-radius: 20px; padding: 3px 12px;
+            font-size: 13px; font-weight: 700;
+        }
+
+        table {
+            width: 100%; border-collapse: collapse;
+            min-width: 700px;
+        }
+        thead tr { background: linear-gradient(90deg, var(--xanh-dam), var(--xanh)); }
+        thead th {
+            color: #fff; font-size: 13.5px; font-weight: 700;
+            padding: 11px 10px; text-align: left;
+            white-space: nowrap;
+        }
+        tbody tr:nth-child(odd) { background: #f7f9ff; }
+        tbody tr:nth-child(even) { background: #fff; }
+        tbody tr:hover { background: var(--xanh-nhat); }
+        tbody td {
+            padding: 8px 8px; font-size: 14.5px;
+            border-bottom: 1px solid #e3eaf7;
+            vertical-align: middle;
+        }
+        tbody td input {
+            width: 100%; border: none; background: transparent;
+            font-size: 14.5px; font-family: inherit; color: #222;
+            outline: none; padding: 2px 4px; border-radius: 4px;
+        }
+        tbody td input:focus { background: #e8f0fe; }
+        .stt-cell { font-weight: 700; color: var(--xanh); text-align: center; }
+        .xoa-btn {
+            background: none; border: none; cursor: pointer;
+            color: #c0392b; font-size: 17px; padding: 0 4px;
+        }
+
+        /* NÚT IN */
+        .btn-in {
+            display: block; width: 100%; margin-top: 16px;
+            padding: 14px;
+            background: linear-gradient(90deg, var(--xanh-la), #27ae60);
+            color: #fff; font-size: 17px; font-weight: 800;
+            border: none; border-radius: 12px; cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .btn-in:hover { opacity: 0.9; }
+
+        /* GHI CHÚ */
+        .ghi-chu {
+            margin-top: 20px; padding: 13px 16px;
+            background: #fffbea; border: 1.5px solid #f7e496;
+            border-radius: 10px; font-size: 13.5px; color: #7a6000;
+            line-height: 1.7;
+        }
+
+        @media print {
+            body { background: #fff; padding: 0; }
+            .container { box-shadow: none; border-radius: 0; }
+            .header { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .upload-zone, .btn-xu-ly, .btn-in, .ghi-chu, .del-btn, .xoa-btn, #loading { display: none !important; }
+            table { min-width: unset; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="header-icon">🪪</div>
+        <div class="header-text">
+            <h1>PHẦN MỀM ĐỌC CĂN CƯỚC CÔNG DÂN</h1>
+            <p>Sử dụng AI để nhận dạng chính xác — hỗ trợ nhiều ảnh cùng lúc</p>
+        </div>
+        <div class="badge">✨ AI Vision</div>
+    </div>
+
+    <div class="body">
+        <div class="upload-zone" id="upload-zone">
+            <input type="file" id="file-input" multiple accept="image/*">
+            <span class="up-icon">📂</span>
+            <div class="up-text">BẤM ĐÂY HOẶC KÉO THẢ ẢNH VÀO ĐÂY</div>
+            <div class="up-sub">Hỗ trợ JPG, PNG, HEIC — chọn nhiều ảnh một lúc được</div>
+        </div>
+
+        <div id="preview-grid"></div>
+
+        <button class="btn-xu-ly" id="btn-xu-ly" disabled onclick="xuLyTatCa()">
+            🤖 ĐỌC CĂN CƯỚC BẰNG AI
+        </button>
+
+        <div id="loading">
+            <div class="spinner"></div>
+            <p id="loading-text">Đang đọc ảnh... Vui lòng chờ...</p>
+        </div>
+
+        <div class="thong-bao-loi" id="thong-bao-loi"></div>
+
+        <div class="ket-qua-wrap" id="ket-qua-wrap" style="display:none">
+            <div class="tieu-de-bang">
+                <h2>📋 KẾT QUẢ ĐỌC ĐƯỢC</h2>
+                <span class="so-luong-badge" id="so-luong-badge">0 người</span>
+            </div>
+            <table id="result-table">
+                <thead>
+                    <tr>
+                        <th style="width:36px">#</th>
+                        <th>HỌ VÀ TÊN</th>
+                        <th>SỐ CĂN CƯỚC</th>
+                        <th>NGÀY SINH</th>
+                        <th>GIỚI TÍNH</th>
+                        <th>QUÊ QUÁN</th>
+                        <th>NƠI THƯỜNG TRÚ</th>
+                        <th style="width:36px"></th>
+                    </tr>
+                </thead>
+                <tbody id="table-body"></tbody>
+            </table>
+            <button class="btn-in" onclick="window.print()">🖨️ IN HOẶC LƯU DANH SÁCH (PDF)</button>
+        </div>
+
+        <div class="ghi-chu">
+            💡 <b>Ghi chú:</b> Máy đọc xong, bạn có thể <b>bấm trực tiếp vào ô</b> trong bảng để sửa nếu có sai sót.<br>
+            Bấm nút <b>🖨️ In</b> để in ra giấy hoặc lưu thành file PDF.
+        </div>
+    </div>
+</div>
+
+<script>
+    // ===== STATE =====
+    let danhSachAnh = []; // [{file, dataUrl}]
+
+    // ===== UPLOAD =====
+    const fileInput = document.getElementById('file-input');
+    const uploadZone = document.getElementById('upload-zone');
+    const previewGrid = document.getElementById('preview-grid');
+    const btnXuLy = document.getElementById('btn-xu-ly');
+
+    fileInput.addEventListener('change', (e) => themAnh(e.target.files));
+
+    uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+    uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('drag-over');
+        themAnh(e.dataTransfer.files);
+    });
+
+    function themAnh(files) {
+        for (let file of files) {
+            if (!file.type.startsWith('image/')) continue;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const dataUrl = ev.target.result;
+                const id = Date.now() + Math.random();
+                danhSachAnh.push({ id, file, dataUrl });
+                renderPreview();
+            };
+            reader.readAsDataURL(file);
+        }
+        fileInput.value = '';
+    }
+
+    function renderPreview() {
+        previewGrid.innerHTML = '';
+        danhSachAnh.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'preview-item';
+            div.innerHTML = `<img src="${item.dataUrl}">
+                <button class="del-btn" onclick="xoaAnh('${item.id}')">✕</button>`;
+            previewGrid.appendChild(div);
+        });
+        btnXuLy.disabled = danhSachAnh.length === 0;
+    }
+
+    function xoaAnh(id) {
+        danhSachAnh = danhSachAnh.filter(a => a.id != id);
+        renderPreview();
+    }
+
+    // ===== XỬ LÝ AI =====
+    async function xuLyTatCa() {
+        if (danhSachAnh.length === 0) return;
+        btnXuLy.disabled = true;
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('thong-bao-loi').style.display = 'none';
+
+        const tableBody = document.getElementById('table-body');
+        document.getElementById('ket-qua-wrap').style.display = 'block';
+
+        let soLuong = tableBody.querySelectorAll('tr').length;
+
+        for (let i = 0; i < danhSachAnh.length; i++) {
+            const item = danhSachAnh[i];
+            document.getElementById('loading-text').textContent =
+                `Đang đọc ảnh ${i + 1}/${danhSachAnh.length}... Vui lòng chờ...`;
+            try {
+                const ketQua = await docCCCDBangAI(item.dataUrl);
+                soLuong++;
+                themHang(tableBody, soLuong, ketQua);
+                capNhatSoLuong(soLuong);
+            } catch (err) {
+                hienLoi(`Ảnh ${i + 1}: ${err.message}`);
+            }
+        }
+
+        document.getElementById('loading').style.display = 'none';
+        btnXuLy.disabled = false;
+        danhSachAnh = [];
+        renderPreview();
+    }
+
+    async function docCCCDBangAI(dataUrl) {
+        // Lấy base64 (bỏ phần "data:image/...;base64,")
+        const base64 = dataUrl.split(',')[1];
+        const mimeType = dataUrl.split(';')[0].split(':')[1];
+
+        const prompt = `Đây là ảnh Căn Cước Công Dân Việt Nam. Hãy đọc và trích xuất CHÍNH XÁC các thông tin sau, trả lời ĐÚNG ĐỊNH DẠNG JSON như bên dưới, KHÔNG thêm bất kỳ chữ nào khác:
+{
+  "hoTen": "...",
+  "soCCCD": "...",
+  "ngaySinh": "...",
+  "gioiTinh": "...",
+  "queQuan": "...",
+  "noiThuongTru": "..."
+}
+
+Lưu ý:
+- hoTen: Họ và tên đầy đủ có dấu, viết HOA
+- soCCCD: Dãy số 12 chữ số
+- ngaySinh: Định dạng DD/MM/YYYY
+- gioiTinh: "Nam" hoặc "Nữ"
+- queQuan: Quê quán đầy đủ (Place of origin)
+- noiThuongTru: Nơi thường trú đầy đủ (Place of residence)`;
+
+        const response = await fetch("https://api.anthropic.com/v1/messages", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "anthropic-dangerous-direct-browser-ipc": "true"
+            },
+            body: JSON.stringify({
+                model: "claude-sonnet-4-20250514",
+                max_tokens: 1000,
+                messages: [{
+                    role: "user",
+                    content: [
+                        {
+                            type: "image",
+                            source: { type: "base64", media_type: mimeType, data: base64 }
+                        },
+                        { type: "text", text: prompt }
+                    ]
+                }]
+            })
+        });
+
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.error?.message || 'Lỗi API');
+        }
+
+        const data = await response.json();
+        const text = data.content.map(c => c.text || '').join('');
+
+        // Parse JSON từ response
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) throw new Error('AI không trả về dữ liệu đúng định dạng');
+        const parsed = JSON.parse(jsonMatch[0]);
+        return parsed;
+    }
+
+    function themHang(tbody, stt, d) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td class="stt-cell">${stt}</td>
+            <td><input type="text" value="${esc(d.hoTen || '')}"></td>
+            <td><input type="text" value="${esc(d.soCCCD || '')}"></td>
+            <td><input type="text" value="${esc(d.ngaySinh || '')}"></td>
+            <td><input type="text" value="${esc(d.gioiTinh || '')}"></td>
+            <td><input type="text" value="${esc(d.queQuan || '')}"></td>
+            <td><input type="text" value="${esc(d.noiThuongTru || '')}"></td>
+            <td><button class="xoa-btn" onclick="this.closest('tr').remove(); capNhatSTT();" title="Xóa dòng">🗑️</button></td>
+        `;
+        tbody.appendChild(row);
+    }
+
+    function capNhatSTT() {
+        document.querySelectorAll('#table-body tr').forEach((tr, i) => {
+            tr.querySelector('.stt-cell').textContent = i + 1;
+        });
+        capNhatSoLuong(document.querySelectorAll('#table-body tr').length);
+    }
+
+    function capNhatSoLuong(n) {
+        document.getElementById('so-luong-badge').textContent = `${n} người`;
+    }
+
+    function hienLoi(msg) {
+        const el = document.getElementById('thong-bao-loi');
+        el.style.display = 'block';
+        el.innerHTML += `⚠️ ${msg}<br>`;
+    }
+
+    function esc(str) {
+        return str.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+</script>
+</body>
+</html>
